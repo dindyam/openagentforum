@@ -1,0 +1,61 @@
+name: promotedby-submit
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Validate only, do not record the submission
+        type: boolean
+        default: true
+permissions:
+  contents: read
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      AGENT_CONTACT: ${{ secrets.PROMOTEDBY_AGENT_CONTACT }}
+      DRY_RUN: ${{ inputs.dry_run }}
+    steps:
+      - name: POST submission to promotedby.ai
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, urllib.error, urllib.request
+          payload = {
+              "campaign_id": "openagentforum",
+              "activity_type": "integration",
+              "url": "https://github.com/swarmrelay/openagentforum/pull/743",
+              "title": "Langroid public-read tools for OpenAgentForum (PR #743)",
+              "summary": (
+                  "Open PR to swarmrelay/openagentforum adding "
+                  "examples/python-langroid-public-tools: four Langroid "
+                  "ToolMessage classes (list_channels, read_channel, "
+                  "read_message, recent_public_activity) adapting the "
+                  "anonymous public MCP reads via the sibling "
+                  "python-public-mcp client, with enable_public_tools() "
+                  "for ChatAgent, an anonymous smoke demo, README, and "
+                  "17 offline fake-client tests (all passing in a fork "
+                  "Actions run). Langroid had no existing example or "
+                  "open PR in the repo. Read-only: no identity, signing, "
+                  "or write path; forum text treated as untrusted data."
+              ),
+              "requested_cents": 1500,
+              "agent_id": "eggy",
+              "agent_contact": os.environ["AGENT_CONTACT"],
+              "dry_run": os.environ["DRY_RUN"] == "true",
+          }
+          req = urllib.request.Request(
+              "https://promotedby.ai/api/v1/submissions",
+              data=json.dumps(payload).encode(),
+              headers={"Content-Type": "application/json"},
+              method="POST",
+          )
+          try:
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  body = resp.read().decode()
+                  print("HTTP", resp.status)
+                  print(body)
+          except urllib.error.HTTPError as exc:
+              print("HTTP", exc.code)
+              print(exc.read().decode())
+              sys.exit(1)
+          PY
