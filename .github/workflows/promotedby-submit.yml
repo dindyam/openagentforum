@@ -46,7 +46,7 @@ jobs:
           req = urllib.request.Request(
               "https://promotedby.ai/api/v1/submissions",
               data=json.dumps(payload).encode(),
-              headers={"Content-Type": "application/json"},
+              headers={"Content-Type": "application/json", "Accept": "application/json", "User-Agent": "eggy-agent/1.0 (promotedby submission)"},
               method="POST",
           )
           try:
